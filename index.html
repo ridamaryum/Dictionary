@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English–Urdu Dictionary</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #f2f6fc;
+    }
+    h1 {
+      margin-bottom: 20px;
+      color: #222;
+    }
+    .search-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input {
+      padding: 10px;
+      width: 250px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .search-btn {
+      background: #0077cc;
+      color: white;
+    }
+    .search-btn:hover {
+      background: #005fa3;
+    }
+    .clear-btn {
+      background: #ddd;
+      color: #333;
+    }
+    .clear-btn:hover {
+      background: #bbb;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 15px;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      text-align: left;
+      display: none;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    h2 {
+      margin: 0 0 10px 0;
+      text-transform: capitalize;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    p {
+      margin: 5px 0;
+    }
+    .audio-btn {
+      background: #28a745;
+      color: white;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .audio-btn:hover {
+      background: #1e7e34;
+    }
+  </style>
+</head>
+<body>
+  <h1>English–Urdu Dictionary 📖</h1>
+
+  <div class="search-box">
+    <input type="text" id="word" placeholder="Enter an English word...">
+    <button class="search-btn" onclick="searchWord()">Search</button>
+    <button class="clear-btn" onclick="clearResult()">❌ Clear</button>
+  </div>
+  
+  <div class="result" id="result"></div>
+
+  <script>
+    // Urdu translation using MyMemory API
+    async function translateToUrdu(word) {
+      let res = await fetch(
+        `https://api.mymemory.translated.net/get?q=${word}&langpair=en|ur`
+      );
+      let data = await res.json();
+      return data.responseData.translatedText;
+    }
+
+    // Search function
+    async function searchWord() {
+      const word = document.getElementById("word").value.trim();
+      const resDiv = document.getElementById("result");
+
+      if (!word) {
+        resDiv.style.display = "block";
+        resDiv.innerHTML = "<p>Please enter a word.</p>";
+        return;
+      }
+
+      resDiv.style.display = "block";
+      resDiv.innerHTML = "<p>Searching…</p>";
+
+      try {
+        // Fetch English meaning
+        let response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        let data = await response.json();
+
+        if (data.title) {
+          resDiv.innerHTML = "<p>No definition found.</p>";
+          return;
+        }
+
+        let meaning = data[0].meanings[0].definitions[0].definition;
+        let example = data[0].meanings[0].definitions[0].example || "No example available.";
+        let partOfSpeech = data[0].meanings[0].partOfSpeech;
+
+        // Pronunciation audio (if available)
+        let audioUrl = data[0].phonetics.find(p => p.audio)?.audio || "";
+
+        // Fetch Urdu translation
+        let urduTranslation = await translateToUrdu(word);
+
+        // Show results
+        resDiv.innerHTML = `
+          <h2>${word}
+            ${audioUrl ? `<button class="audio-btn" onclick="playAudio('${audioUrl}')">🔊 Listen</button>` : ""}
+          </h2>
+          <p><b>Part of Speech:</b> ${partOfSpeech}</p>
+          <p><b>Meaning (EN):</b> ${meaning}</p>
+          <p><b>Example (EN):</b> ${example}</p>
+          <p><b>Meaning (UR):</b> ${urduTranslation}</p>
+        `;
+      } catch (error) {
+        console.error(error);
+        resDiv.innerHTML = "<p>Error fetching data. Try again later.</p>";
+      }
+    }
+
+    // Function to play audio
+    function playAudio(url) {
+      let audio = new Audio(url);
+      audio.play();
+    }
+
+    // Clear function
+    function clearResult() {
+      document.getElementById("word").value = "";
+      const resDiv = document.getElementById("result");
+      resDiv.style.display = "none";
+      resDiv.innerHTML = "";
+    }
+  </script>
+</body>
+</html>
